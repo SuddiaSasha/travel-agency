@@ -2,10 +2,7 @@ package com.example.demo.controllers;
 
 import com.example.demo.entities.Hotel;
 import com.example.demo.repositories.HotelRepository;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
+import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
@@ -21,5 +18,10 @@ public class HotelController {
     @GetMapping
     public List<Hotel> getAllHotels() {
         return hotelRepository.findAll();
+    }
+
+    @PostMapping
+    public Hotel createHotel(@RequestBody Hotel hotel) {
+        return hotelRepository.save(hotel);
     }
 }

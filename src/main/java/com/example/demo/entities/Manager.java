@@ -16,7 +16,13 @@ public class Manager {
     private String fullName;
 
     @Column(nullable = false, unique = true)
-    private String email;
+    private String email; // Це буде наш логін
+
+    @Column(nullable = false)
+    private String password; // Додали пароль
+
+    @Column(nullable = false)
+    private String role; // Додали роль (наприклад, "ROLE_MANAGER" або "ROLE_ADMIN")
 
     private String phone;
     private LocalDate hiredate;

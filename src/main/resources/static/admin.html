@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Панель Адміністратора</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 30px; margin: 0; }
+        .header { display: flex; justify-content: space-between; align-items: center; background: white; padding: 15px 30px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .container { display: flex; gap: 30px; margin-top: 20px; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); flex: 1; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        button { background-color: #2ecc71; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-size: 14px; }
+        button:hover { background-color: #27ae60; }
+        .logout-btn { background-color: #e74c3c; }
+        .logout-btn:hover { background-color: #c0392b; }
+
+        /* Стилі для таблиці та пошуку */
+        .search-bar { margin-bottom: 15px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #f8f9fa; cursor: pointer; user-select: none; }
+        th:hover { background-color: #e2e6ea; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h2>Панель Адміністратора: Управління персоналом</h2>
+    <form action="/api/logout" method="POST">
+        <button type="submit" class="logout-btn">Вийти з системи</button>
+    </form>
+</div>
+
+<div class="container">
+    <div class="card">
+        <h3>Реєстрація нового співробітника</h3>
+        <form id="manager-form">
+            <div class="form-group">
+                <label>Повне ім'я (ПІБ):</label>
+                <input type="text" id="fullName" required placeholder="Іванов Іван Іванович">
+            </div>
+            <div class="form-group">
+                <label>Email (Логін в системі):</label>
+                <input type="email" id="email" required placeholder="manager@agency.com">
+            </div>
+            <div class="form-group">
+                <label>Пароль:</label>
+                <input type="password" id="password" required placeholder="Вкажіть пароль">
+            </div>
+            <div class="form-group">
+                <label>Телефон:</label>
+                <input type="text" id="phone" placeholder="+380...">
+            </div>
+            <div class="form-group">
+                <label>Роль користувача:</label>
+                <select id="role">
+                    <option value="ROLE_MANAGER">Менеджер</option>
+                    <option value="ROLE_ADMIN">Адміністратор</option>
+                </select>
+            </div>
+            <button type="submit">Зберегти користувача</button>
+        </form>
+    </div>
+
+    <div class="card" style="flex: 1.5;">
+        <h3>Список облікових записів</h3>
+        <input type="text" class="search-bar" placeholder="Пошук ..." onkeyup="filterTable('managersTable', this.value)">
+
+        <table id="managersTable">
+            <thead>
+            <tr>
+                <th onclick="sortTable('managersTable', 0)">ID ↕</th>
+                <th onclick="sortTable('managersTable', 1)">ПІБ ↕</th>
+                <th onclick="sortTable('managersTable', 2)">Email ↕</th>
+                <th onclick="sortTable('managersTable', 3)">Телефон ↕</th>
+                <th onclick="sortTable('managersTable', 4)">Роль ↕</th>
+                <th onclick="sortTable('managersTable', 5)">Дата найму ↕</th>
+            </tr>
+            </thead>
+            <tbody id="managers-table-body">
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        loadManagers();
+
+        document.getElementById('manager-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const managerData = {
+                fullName: document.getElementById('fullName').value,
+                email: document.getElementById('email').value,
+                password: document.getElementById('password').value,
+                phone: document.getElementById('phone').value,
+                role: document.getElementById('role').value
+            };
+
+            fetch('/api/managers', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(managerData)
+            })
+            .then(response => {
+                if (!response.ok) throw new Error('Помилка збереження');
+                return response.json();
+            })
+            .then(() => {
+                alert('Користувача успішно створено!');
+                document.getElementById('manager-form').reset();
+                loadManagers();
+            })
+            .catch(err => alert(err.message));
+        });
+    });
+
+    function loadManagers() {
+        fetch('/api/managers')
+            .then(response => response.json())
+            .then(managers => {
+                const tbody = document.getElementById('managers-table-body');
+                tbody.innerHTML = '';
+                managers.forEach(m => {
+                    const row = `<tr>
+                        <td>${m.managerid}</td>
+                        <td>${m.fullName}</td>
+                        <td>${m.email}</td>
+                        <td>${m.phone || '-'}</td>
+                        <td><span style="color: ${m.role === 'ROLE_ADMIN' ? '#e74c3c' : '#3498db'}">${m.role}</span></td>
+                        <td>${m.hiredate}</td>
+                    </tr>`;
+                    tbody.innerHTML += row;
+                });
+            })
+            .catch(err => console.error('Помилка завантаження списку:', err));
+    }
+
+    // --- УНІВЕРСАЛЬНА ФУНКЦІЯ ПОШУКУ ---
+    function filterTable(tableId, query) {
+        const table = document.getElementById(tableId);
+        const rows = table.getElementsByTagName("tr");
+        const lowerQuery = query.toLowerCase();
+
+        for (let i = 1; i < rows.length; i++) {
+            let rowText = rows[i].innerText.toLowerCase();
+            rows[i].style.display = rowText.includes(lowerQuery) ? "" : "none";
+        }
+    }
+
+    // --- УНІВЕРСАЛЬНА ФУНКЦІЯ СОРТУВАННЯ ---
+    function sortTable(tableId, colIndex) {
+        const table = document.getElementById(tableId);
+        let rows, switching, i, x, y, shouldSwitch, dir, switchcount = 0;
+        switching = true;
+        dir = "asc";
+
+        while (switching) {
+            switching = false;
+            rows = table.rows;
+
+            for (i = 1; i < (rows.length - 1); i++) {
+                shouldSwitch = false;
+                x = rows[i].getElementsByTagName("TD")[colIndex];
+                y = rows[i + 1].getElementsByTagName("TD")[colIndex];
+
+                let valX = x.innerText.toLowerCase();
+                let valY = y.innerText.toLowerCase();
+
+                // Конвертуємо в числа, якщо колонка містить числа (напр. ID)
+                if (!isNaN(parseFloat(valX)) && !isNaN(parseFloat(valY))) {
+                    valX = parseFloat(valX);
+                    valY = parseFloat(valY);
+                }
+
+                if (dir === "asc") {
+                    if (valX > valY) { shouldSwitch = true; break; }
+                } else if (dir === "desc") {
+                    if (valX < valY) { shouldSwitch = true; break; }
+                }
+            }
+
+            if (shouldSwitch) {
+                rows[i].parentNode.insertBefore(rows[i + 1], rows[i]);
+                switching = true;
+                switchcount++;
+            } else {
+                if (switchcount === 0 && dir === "asc") {
+                    dir = "desc";
+                    switching = true;
+                }
+            }
+        }
+    }
+</script>
+</body>
+</html>

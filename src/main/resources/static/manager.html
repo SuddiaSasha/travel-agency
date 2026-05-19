@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Панель Менеджера - Туристична Агенція</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; margin: 0; padding: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; background: white; padding: 15px 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .logout-btn { background-color: #e74c3c; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab-btn { padding: 10px 20px; border: none; background: #ddd; cursor: pointer; border-radius: 4px; font-weight: bold; }
+        .tab-btn.active { background: #3498db; color: white; }
+        .tab-content { display: none; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .tab-content.active { display: block; }
+        .grid-container { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; }
+        input, select, textarea { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button.submit-btn { background-color: #2ecc71; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; width: 100%; font-size: 16px; }
+
+        .search-input { margin-bottom: 10px; border: 2px solid #3498db; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f8f9fa; cursor: pointer; user-select: none; }
+        th:hover { background-color: #e2e6ea; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h2>Робоче місце менеджера</h2>
+    <form action="/api/logout" method="POST">
+        <button type="submit" class="logout-btn">Вийти з системи</button>
+    </form>
+</div>
+
+<div class="tabs">
+    <button class="tab-btn active" onclick="openTab('tours')">Тури</button>
+    <button class="tab-btn" onclick="openTab('bookings')">Бронювання</button>
+    <button class="tab-btn" onclick="openTab('hotels')">Готелі</button>
+    <button class="tab-btn" onclick="openTab('countries')">Країни</button>
+    <button class="tab-btn" onclick="openTab('transports')">Транспорт</button>
+</div>
+
+<div id="tours" class="tab-content active">
+    <div class="grid-container">
+        <div>
+            <h3>Створити новий тур</h3>
+            <form id="tour-form">
+                <div class="form-group">
+                    <label>Назва туру:</label>
+                    <input type="text" id="tour-name" required>
+                </div>
+                <div class="form-group">
+                    <label>Ціна (грн):</label>
+                    <input type="number" id="tour-price" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label>Дата початку:</label>
+                    <input type="date" id="tour-start" required>
+                </div>
+                <div class="form-group">
+                    <label>Дата завершення:</label>
+                    <input type="date" id="tour-end" required>
+                </div>
+                <div class="form-group">
+                    <label>Готель:</label>
+                    <select id="tour-hotel" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Транспорт:</label>
+                    <select id="tour-transport" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Опис:</label>
+                    <textarea id="tour-desc" rows="3"></textarea>
+                </div>
+                <button type="submit" class="submit-btn">Додати тур</button>
+            </form>
+        </div>
+        <div>
+            <h3>Список доступних турів</h3>
+            <input type="text" class="search-input" placeholder="Пошук турів..." onkeyup="filterTable('table-tours', this.value)">
+            <table id="table-tours">
+                <thead>
+                <tr>
+                    <th onclick="sortTable('table-tours', 0)">ID ↕</th>
+                    <th onclick="sortTable('table-tours', 1)">Назва ↕</th>
+                    <th onclick="sortTable('table-tours', 2)">Дати ↕</th>
+                    <th onclick="sortTable('table-tours', 3)">Ціна ↕</th>
+                    <th onclick="sortTable('table-tours', 4)">Готель ↕</th>
+                    <th onclick="sortTable('table-tours', 5)">Транспорт ↕</th>
+                </tr>
+                </thead>
+                <tbody id="tours-table"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="bookings" class="tab-content">
+    <div class="grid-container">
+        <div>
+            <h3>Оформити бронювання</h3>
+            <form id="booking-form">
+                <div class="form-group">
+                    <label>Оберіть тур:</label>
+                    <select id="booking-tour" required></select>
+                </div>
+                <h4>Дані клієнта:</h4>
+                <div class="form-group">
+                    <label>ПІБ Клієнта:</label>
+                    <input type="text" id="client-name" required>
+                </div>
+                <div class="form-group">
+                    <label>Номер паспорта:</label>
+                    <input type="text" id="client-passport" required>
+                </div>
+                <div class="form-group">
+                    <label>Телефон:</label>
+                    <input type="text" id="client-phone" required>
+                </div>
+                <div class="form-group">
+                    <label>Email:</label>
+                    <input type="email" id="client-email">
+                </div>
+                <button type="submit" class="submit-btn">Забронювати</button>
+            </form>
+        </div>
+        <div>
+            <h3>Журнал бронювань</h3>
+            <input type="text" class="search-input" placeholder="Пошук броней..." onkeyup="filterTable('table-bookings', this.value)">
+            <table id="table-bookings">
+                <thead>
+                <tr>
+                    <th onclick="sortTable('table-bookings', 0)">ID ↕</th>
+                    <th onclick="sortTable('table-bookings', 1)">Дата ↕</th>
+                    <th onclick="sortTable('table-bookings', 2)">Клієнт ↕</th>
+                    <th onclick="sortTable('table-bookings', 3)">Тур ↕</th>
+                    <th onclick="sortTable('table-bookings', 4)">Статус ↕</th>
+                </tr>
+                </thead>
+                <tbody id="bookings-table"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="hotels" class="tab-content">
+    <div class="grid-container">
+        <div>
+            <h3>Додати готель</h3>
+            <form id="hotel-form">
+                <div class="form-group">
+                    <label>Назва готелю:</label>
+                    <input type="text" id="hotel-name" required>
+                </div>
+                <div class="form-group">
+                    <label>Кількість зірок (1-5):</label>
+                    <input type="number" id="hotel-stars" min="1" max="5" required>
+                </div>
+                <div class="form-group">
+                    <label>Адреса:</label>
+                    <input type="text" id="hotel-address" required>
+                </div>
+                <div class="form-group">
+                    <label>Країна:</label>
+                    <select id="hotel-country" required></select>
+                </div>
+                <button type="submit" class="submit-btn">Додати готель</button>
+            </form>
+        </div>
+        <div>
+            <h3>База готелів</h3>
+            <input type="text" class="search-input" placeholder="Пошук готелів..." onkeyup="filterTable('table-hotels', this.value)">
+            <table id="table-hotels">
+                <thead>
+                <tr>
+                    <th onclick="sortTable('table-hotels', 0)">ID ↕</th>
+                    <th onclick="sortTable('table-hotels', 1)">Назва ↕</th>
+                    <th onclick="sortTable('table-hotels', 2)">Зірки ↕</th>
+                    <th onclick="sortTable('table-hotels', 3)">Адреса ↕</th>
+                    <th onclick="sortTable('table-hotels', 4)">Країна ↕</th>
+                </tr>
+                </thead>
+                <tbody id="hotels-table"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="countries" class="tab-content">
+    <div class="grid-container">
+        <div>
+            <h3>Додати країну</h3>
+            <form id="country-form">
+                <div class="form-group">
+                    <label>Назва країни:</label>
+                    <input type="text" id="country-name" required>
+                </div>
+                <div class="form-group">
+                    <label>Потрібна віза:</label>
+                    <select id="country-visa">
+                        <option value="false">Ні</option>
+                        <option value="true">Так</option>
+                    </select>
+                </div>
+                <button type="submit" class="submit-btn">Додати країну</button>
+            </form>
+        </div>
+        <div>
+            <h3>Довідник країн</h3>
+            <input type="text" class="search-input" placeholder="Пошук країн..." onkeyup="filterTable('table-countries', this.value)">
+            <table id="table-countries">
+                <thead>
+                <tr>
+                    <th onclick="sortTable('table-countries', 0)">ID ↕</th>
+                    <th onclick="sortTable('table-countries', 1)">Назва ↕</th>
+                    <th onclick="sortTable('table-countries', 2)">Віза ↕</th>
+                </tr>
+                </thead>
+                <tbody id="countries-table"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="transports" class="tab-content">
+    <div class="grid-container">
+        <div>
+            <h3>Додати транспорт</h3>
+            <form id="transport-form">
+                <div class="form-group">
+                    <label>Тип (напр. Літак, Автобус):</label>
+                    <input type="text" id="transport-type" required>
+                </div>
+                <div class="form-group">
+                    <label>Назва перевізника:</label>
+                    <input type="text" id="transport-carrier" required>
+                </div>
+                <button type="submit" class="submit-btn">Додати транспорт</button>
+            </form>
+        </div>
+        <div>
+            <h3>Довідник транспорту</h3>
+            <input type="text" class="search-input" placeholder="Пошук транспорту..." onkeyup="filterTable('table-transports', this.value)">
+            <table id="table-transports">
+                <thead>
+                <tr>
+                    <th onclick="sortTable('table-transports', 0)">ID ↕</th>
+                    <th onclick="sortTable('table-transports', 1)">Тип ↕</th>
+                    <th onclick="sortTable('table-transports', 2)">Перевізник ↕</th>
+                </tr>
+                </thead>
+                <tbody id="transports-table"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Перемикання вкладок
+    function openTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        event.currentTarget.classList.add('active');
+    }
+
+    // Завантаження всіх даних при старті
+    document.addEventListener("DOMContentLoaded", () => {
+        loadCountries();
+        loadTransports();
+        loadHotels();
+        loadTours();
+        loadBookings();
+    });
+
+    // --- КРАЇНИ ---
+    function loadCountries() {
+        fetch('/api/countries').then(res => res.json()).then(data => {
+            const table = document.getElementById('countries-table');
+            const select = document.getElementById('hotel-country');
+            table.innerHTML = ''; select.innerHTML = '';
+            data.forEach(c => {
+                table.innerHTML += `<tr><td>${c.countryid}</td><td>${c.name}</td><td>${c.visaRequired ? 'Так' : 'Ні'}</td></tr>`;
+                select.innerHTML += `<option value="${c.countryid}">${c.name}</option>`;
+            });
+        });
+    }
+    document.getElementById('country-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const payload = { name: document.getElementById('country-name').value, visaRequired: document.getElementById('country-visa').value === 'true' };
+        fetch('/api/countries', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) })
+            .then(() => { loadCountries(); e.target.reset(); });
+    });
+
+    // --- ТРАНСПОРТ ---
+    function loadTransports() {
+        fetch('/api/transports').then(res => res.json()).then(data => {
+            const table = document.getElementById('transports-table');
+            const select = document.getElementById('tour-transport');
+            table.innerHTML = ''; select.innerHTML = '';
+            data.forEach(t => {
+                table.innerHTML += `<tr><td>${t.transportid}</td><td>${t.type}</td><td>${t.carrierName}</td></tr>`;
+                select.innerHTML += `<option value="${t.transportid}">${t.type} - ${t.carrierName}</option>`;
+            });
+        });
+    }
+    document.getElementById('transport-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const payload = { type: document.getElementById('transport-type').value, carrierName: document.getElementById('transport-carrier').value };
+        fetch('/api/transports', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) })
+            .then(() => { loadTransports(); e.target.reset(); });
+    });
+
+    // --- ГОТЕЛІ ---
+    function loadHotels() {
+        fetch('/api/hotels').then(res => res.json()).then(data => {
+            const table = document.getElementById('hotels-table');
+            const select = document.getElementById('tour-hotel');
+            table.innerHTML = ''; select.innerHTML = '';
+            data.forEach(h => {
+                table.innerHTML += `<tr><td>${h.hotelid}</td><td>${h.name}</td><td>${h.stars}</td><td>${h.address}</td><td>${h.country.name}</td></tr>`;
+                select.innerHTML += `<option value="${h.hotelid}">${h.name} (${h.stars} зірок)</option>`;
+            });
+        });
+    }
+    document.getElementById('hotel-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const payload = {
+            name: document.getElementById('hotel-name').value,
+            stars: document.getElementById('hotel-stars').value,
+            address: document.getElementById('hotel-address').value,
+            country: { countryid: document.getElementById('hotel-country').value }
+        };
+        fetch('/api/hotels', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) })
+            .then(() => { loadHotels(); e.target.reset(); });
+    });
+
+    // --- ТУРИ ---
+    function loadTours() {
+        fetch('/api/tours').then(res => res.json()).then(data => {
+            const table = document.getElementById('tours-table');
+            const select = document.getElementById('booking-tour');
+            table.innerHTML = ''; select.innerHTML = '';
+            data.forEach(t => {
+                const hotelName = t.hotel ? t.hotel.name : 'Без готелю';
+                const transportName = t.transport ? t.transport.type : 'Без транспорту';
+                table.innerHTML += `<tr><td>${t.tourid}</td><td>${t.name}</td><td>${t.startdate} / ${t.enddate}</td><td>${t.price}</td><td>${hotelName}</td><td>${transportName}</td></tr>`;
+                select.innerHTML += `<option value="${t.tourid}">${t.name} - ${t.price} грн</option>`;
+            });
+        });
+    }
+    document.getElementById('tour-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const payload = {
+            name: document.getElementById('tour-name').value,
+            price: document.getElementById('tour-price').value,
+            startdate: document.getElementById('tour-start').value,
+            enddate: document.getElementById('tour-end').value,
+            description: document.getElementById('tour-desc').value,
+            hotel: { hotelid: document.getElementById('tour-hotel').value },
+            transport: { transportid: document.getElementById('tour-transport').value }
+        };
+        fetch('/api/tours', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) })
+            .then(() => { loadTours(); e.target.reset(); });
+    });
+
+    // --- БРОНЮВАННЯ ---
+    function loadBookings() {
+        fetch('/api/bookings').then(res => res.json()).then(data => {
+            const table = document.getElementById('bookings-table');
+            table.innerHTML = '';
+            data.forEach(b => {
+                const clientName = b.client ? b.client.fullName : 'Невідомий клієнт';
+                const tourName = b.tour ? b.tour.name : 'Невідомий тур';
+                table.innerHTML += `<tr><td>${b.bookingid}</td><td>${b.bookingdate}</td><td>${clientName}</td><td>${tourName}</td><td>${b.status}</td></tr>`;
+            });
+        });
+    }
+    document.getElementById('booking-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const tourId = document.getElementById('booking-tour').value;
+        const clientPayload = {
+            fullName: document.getElementById('client-name').value,
+            passportNumber: document.getElementById('client-passport').value,
+            phone: document.getElementById('client-phone').value,
+            email: document.getElementById('client-email').value
+        };
+
+        fetch(`/api/bookings/${tourId}`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(clientPayload)
+        })
+        .then(res => {
+            if (!res.ok) throw new Error("Помилка бронювання (можливо паспорт вже існує)");
+            return res.json();
+        })
+        .then(() => {
+            alert("Бронювання успішно створено!");
+            loadBookings();
+            e.target.reset();
+        })
+        .catch(err => alert(err.message));
+    });
+
+    // --- УНІВЕРСАЛЬНА ФУНКЦІЯ ПОШУКУ ---
+    function filterTable(tableId, query) {
+        const table = document.getElementById(tableId);
+        const rows = table.getElementsByTagName("tr");
+        const lowerQuery = query.toLowerCase();
+
+        for (let i = 1; i < rows.length; i++) {
+            let rowText = rows[i].innerText.toLowerCase();
+            rows[i].style.display = rowText.includes(lowerQuery) ? "" : "none";
+        }
+    }
+
+    // --- УНІВЕРСАЛЬНА ФУНКЦІЯ СОРТУВАННЯ ---
+    function sortTable(tableId, colIndex) {
+        const table = document.getElementById(tableId);
+        let rows, switching, i, x, y, shouldSwitch, dir, switchcount = 0;
+        switching = true;
+        dir = "asc";
+
+        while (switching) {
+            switching = false;
+            rows = table.rows;
+
+            for (i = 1; i < (rows.length - 1); i++) {
+                shouldSwitch = false;
+                x = rows[i].getElementsByTagName("TD")[colIndex];
+                y = rows[i + 1].getElementsByTagName("TD")[colIndex];
+
+                let valX = x.innerText.toLowerCase();
+                let valY = y.innerText.toLowerCase();
+
+                if (!isNaN(parseFloat(valX)) && !isNaN(parseFloat(valY))) {
+                    valX = parseFloat(valX);
+                    valY = parseFloat(valY);
+                }
+
+                if (dir === "asc") {
+                    if (valX > valY) { shouldSwitch = true; break; }
+                } else if (dir === "desc") {
+                    if (valX < valY) { shouldSwitch = true; break; }
+                }
+            }
+
+            if (shouldSwitch) {
+                rows[i].parentNode.insertBefore(rows[i + 1], rows[i]);
+                switching = true;
+                switchcount++;
+            } else {
+                if (switchcount === 0 && dir === "asc") {
+                    dir = "desc";
+                    switching = true;
+                }
+            }
+        }
+    }
+</script>
+</body>
+</html>

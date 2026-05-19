@@ -9,6 +9,10 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import com.example.demo.entities.Manager;
+import com.example.demo.repositories.ManagerRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import java.time.LocalDate;
 
 import java.util.TimeZone;
 
@@ -29,7 +33,8 @@ public class DemoApplication {
     }
 
     @Bean
-    public CommandLineRunner testDrive(CountryRepository countryRepo, HotelRepository hotelRepo) {
+    public CommandLineRunner testDrive(CountryRepository countryRepo, HotelRepository hotelRepo,
+                                       ManagerRepository managerRepo, PasswordEncoder passwordEncoder) {
         return args -> {
             if (countryRepo.count() == 0) {
                 Country ukraine = new Country();
@@ -43,10 +48,18 @@ public class DemoApplication {
                 hotel.setAddress("с. Поляниця, вул. Карпатська 1");
                 hotel.setCountry(ukraine);
                 hotelRepo.save(hotel);
-
                 System.out.println(">>> Дані ініціалізовано вперше!");
-            } else {
-                System.out.println(">>> База вже містить дані, пропускаю ініціалізацію.");
+            }
+
+            if (managerRepo.count() == 0) {
+                Manager admin = new Manager();
+                admin.setFullName("Головний Адміністратор");
+                admin.setEmail("admin@agency.com");
+                admin.setPassword(passwordEncoder.encode("admin123"));
+                admin.setRole("ROLE_ADMIN");
+                admin.setHiredate(LocalDate.now());
+                managerRepo.save(admin);
+                System.out.println(">>> Створено дефолтного адміністратора: admin@agency.com / admin123");
             }
         };
     }

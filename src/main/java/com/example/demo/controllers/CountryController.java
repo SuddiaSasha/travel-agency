@@ -2,10 +2,7 @@ package com.example.demo.controllers;
 
 import com.example.demo.entities.Country;
 import com.example.demo.repositories.CountryRepository;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
+import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
@@ -14,7 +11,6 @@ public class CountryController {
 
     private final CountryRepository countryRepository;
 
-    // Spring сам підставить сюди потрібний репозиторій (Dependency Injection)
     public CountryController(CountryRepository countryRepository) {
         this.countryRepository = countryRepository;
     }
@@ -22,5 +18,10 @@ public class CountryController {
     @GetMapping
     public List<Country> getAllCountries() {
         return countryRepository.findAll();
+    }
+
+    @PostMapping
+    public Country createCountry(@RequestBody Country country) {
+        return countryRepository.save(country);
     }
 }
