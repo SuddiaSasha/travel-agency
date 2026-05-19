@@ -31,4 +31,10 @@ public class BookingController {
     public Booking createBooking(@PathVariable Long tourId, @RequestBody Client client) {
         return bookingService.createBooking(tourId, client);
     }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Видалити бронювання")
+    public void deleteBooking(@PathVariable Long id) {
+        bookingService.deleteBooking(id);
+    }
 }

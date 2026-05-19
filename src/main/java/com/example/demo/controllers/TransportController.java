@@ -24,4 +24,9 @@ public class TransportController {
     public Transport createTransport(@RequestBody Transport transport) {
         return transportRepository.save(transport);
     }
+
+    @DeleteMapping("/{id}")
+    public void deleteTransport(@PathVariable Long id) {
+        transportRepository.deleteById(id);
+    }
 }

@@ -90,6 +90,7 @@
                     <th onclick="sortTable('table-tours', 3)">Ціна ↕</th>
                     <th onclick="sortTable('table-tours', 4)">Готель ↕</th>
                     <th onclick="sortTable('table-tours', 5)">Транспорт ↕</th>
+                    <th>Дії</th>
                 </tr>
                 </thead>
                 <tbody id="tours-table"></tbody>
@@ -138,6 +139,7 @@
                     <th onclick="sortTable('table-bookings', 2)">Клієнт ↕</th>
                     <th onclick="sortTable('table-bookings', 3)">Тур ↕</th>
                     <th onclick="sortTable('table-bookings', 4)">Статус ↕</th>
+                    <th>Дії</th>
                 </tr>
                 </thead>
                 <tbody id="bookings-table"></tbody>
@@ -181,6 +183,7 @@
                     <th onclick="sortTable('table-hotels', 2)">Зірки ↕</th>
                     <th onclick="sortTable('table-hotels', 3)">Адреса ↕</th>
                     <th onclick="sortTable('table-hotels', 4)">Країна ↕</th>
+                    <th>Дії</th>
                 </tr>
                 </thead>
                 <tbody id="hotels-table"></tbody>
@@ -217,6 +220,7 @@
                     <th onclick="sortTable('table-countries', 0)">ID ↕</th>
                     <th onclick="sortTable('table-countries', 1)">Назва ↕</th>
                     <th onclick="sortTable('table-countries', 2)">Віза ↕</th>
+                    <th>Дії</th>
                 </tr>
                 </thead>
                 <tbody id="countries-table"></tbody>
@@ -250,6 +254,7 @@
                     <th onclick="sortTable('table-transports', 0)">ID ↕</th>
                     <th onclick="sortTable('table-transports', 1)">Тип ↕</th>
                     <th onclick="sortTable('table-transports', 2)">Перевізник ↕</th>
+                    <th>Дії</th>
                 </tr>
                 </thead>
                 <tbody id="transports-table"></tbody>
@@ -259,15 +264,24 @@
 </div>
 
 <script>
-    // Перемикання вкладок
+    // switching tabs
     function openTab(tabId) {
         document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+
         document.getElementById(tabId).classList.add('active');
         event.currentTarget.classList.add('active');
+
+        if (tabId === 'hotels') {
+            loadCountries();
+        }
+        if (tabId === 'tours') {
+            loadCountries();
+            loadTransports();
+        }
     }
 
-    // Завантаження всіх даних при старті
+    // loading data during starting
     document.addEventListener("DOMContentLoaded", () => {
         loadCountries();
         loadTransports();
@@ -276,33 +290,71 @@
         loadBookings();
     });
 
-    // --- КРАЇНИ ---
+    //  COUNTRIES
     function loadCountries() {
-        fetch('/api/countries').then(res => res.json()).then(data => {
-            const table = document.getElementById('countries-table');
-            const select = document.getElementById('hotel-country');
-            table.innerHTML = ''; select.innerHTML = '';
-            data.forEach(c => {
-                table.innerHTML += `<tr><td>${c.countryid}</td><td>${c.name}</td><td>${c.visaRequired ? 'Так' : 'Ні'}</td></tr>`;
-                select.innerHTML += `<option value="${c.countryid}">${c.name}</option>`;
-            });
-        });
-    }
-    document.getElementById('country-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const payload = { name: document.getElementById('country-name').value, visaRequired: document.getElementById('country-visa').value === 'true' };
-        fetch('/api/countries', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) })
-            .then(() => { loadCountries(); e.target.reset(); });
-    });
+        fetch('/api/countries')
+            .then(res => {
+                if (!res.ok) throw new Error('Помилка завантаження країн: ' + res.status);
+                return res.json();
+            })
+            .then(data => {
+                const table = document.getElementById('countries-table');
+                const select = document.getElementById('hotel-country');
 
-    // --- ТРАНСПОРТ ---
+                table.innerHTML = '';
+                select.innerHTML = '<option value="">Оберіть країну...</option>'; // empty option
+
+                if (data.length === 0) {
+                    table.innerHTML = '<tr><td colspan="4" style="text-align:center;color:red;">Немає країн. Додайте хоча б одну.</td></tr>';
+                    return;
+                }
+
+                data.forEach(c => {
+                    table.innerHTML += `<tr>
+                        <td>${c.countryid}</td>
+                        <td>${c.name}</td>
+                        <td>${c.visaRequired ? 'Так' : 'Ні'}</td>
+                        <td>
+                            <button onclick="deleteCountry(${c.countryid})"
+                                    style="background:#e74c3c;color:white;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;">
+                                Видалити
+                            </button>
+                        </td>
+                    </tr>`;
+
+                    select.innerHTML += `<option value="${c.countryid}">${c.name}</option>`;
+                });
+            })
+            .catch(err => {
+                console.error(err);
+                document.getElementById('countries-table').innerHTML =
+                    '<tr><td colspan="4" style="text-align:center;color:red;">Помилка завантаження країн</td></tr>';
+            });
+    }
+        document.getElementById('country-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const payload = { name: document.getElementById('country-name').value, visaRequired: document.getElementById('country-visa').value === 'true' };
+            fetch('/api/countries', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) })
+                .then(() => { loadCountries(); e.target.reset(); });
+        });
+
+    // TRANSPORT --------------------------
     function loadTransports() {
         fetch('/api/transports').then(res => res.json()).then(data => {
             const table = document.getElementById('transports-table');
             const select = document.getElementById('tour-transport');
             table.innerHTML = ''; select.innerHTML = '';
             data.forEach(t => {
-                table.innerHTML += `<tr><td>${t.transportid}</td><td>${t.type}</td><td>${t.carrierName}</td></tr>`;
+
+            table.innerHTML += `<tr>
+                <td>${t.transportid}</td>
+                <td>${t.type}</td>
+                <td>${t.carrierName}</td>
+                <td>
+                    <button onclick="deleteTransport(${t.transportid})" style="background:#e74c3c;color:white;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;">Видалити</button>
+                </td>
+            </tr>`;
+
                 select.innerHTML += `<option value="${t.transportid}">${t.type} - ${t.carrierName}</option>`;
             });
         });
@@ -314,14 +366,25 @@
             .then(() => { loadTransports(); e.target.reset(); });
     });
 
-    // --- ГОТЕЛІ ---
+    // HOTELS ----------------
     function loadHotels() {
         fetch('/api/hotels').then(res => res.json()).then(data => {
             const table = document.getElementById('hotels-table');
             const select = document.getElementById('tour-hotel');
             table.innerHTML = ''; select.innerHTML = '';
             data.forEach(h => {
-                table.innerHTML += `<tr><td>${h.hotelid}</td><td>${h.name}</td><td>${h.stars}</td><td>${h.address}</td><td>${h.country.name}</td></tr>`;
+
+            table.innerHTML += `<tr>
+                <td>${h.hotelid}</td>
+                <td>${h.name}</td>
+                <td>${h.stars}</td>
+                <td>${h.address}</td>
+                <td>${h.country.name}</td>
+                <td>
+                    <button onclick="deleteHotel(${h.hotelid})" style="background:#e74c3c;color:white;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;">Видалити</button>
+                </td>
+            </tr>`;
+
                 select.innerHTML += `<option value="${h.hotelid}">${h.name} (${h.stars} зірок)</option>`;
             });
         });
@@ -338,7 +401,7 @@
             .then(() => { loadHotels(); e.target.reset(); });
     });
 
-    // --- ТУРИ ---
+    // TOURS ---------------
     function loadTours() {
         fetch('/api/tours').then(res => res.json()).then(data => {
             const table = document.getElementById('tours-table');
@@ -347,7 +410,19 @@
             data.forEach(t => {
                 const hotelName = t.hotel ? t.hotel.name : 'Без готелю';
                 const transportName = t.transport ? t.transport.type : 'Без транспорту';
-                table.innerHTML += `<tr><td>${t.tourid}</td><td>${t.name}</td><td>${t.startdate} / ${t.enddate}</td><td>${t.price}</td><td>${hotelName}</td><td>${transportName}</td></tr>`;
+
+                table.innerHTML += `<tr>
+                    <td>${t.tourid}</td>
+                    <td>${t.name}</td>
+                    <td>${t.startdate} / ${t.enddate}</td>
+                    <td>${t.price}</td>
+                    <td>${hotelName}</td>
+                    <td>${transportName}</td>
+                    <td>
+                        <button onclick="deleteTour(${t.tourid})" style="background:#e74c3c;color:white;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;">Видалити</button>
+                    </td>
+                </tr>`;
+
                 select.innerHTML += `<option value="${t.tourid}">${t.name} - ${t.price} грн</option>`;
             });
         });
@@ -367,7 +442,7 @@
             .then(() => { loadTours(); e.target.reset(); });
     });
 
-    // --- БРОНЮВАННЯ ---
+    // BOOKING -------------------
     function loadBookings() {
         fetch('/api/bookings').then(res => res.json()).then(data => {
             const table = document.getElementById('bookings-table');
@@ -375,7 +450,18 @@
             data.forEach(b => {
                 const clientName = b.client ? b.client.fullName : 'Невідомий клієнт';
                 const tourName = b.tour ? b.tour.name : 'Невідомий тур';
-                table.innerHTML += `<tr><td>${b.bookingid}</td><td>${b.bookingdate}</td><td>${clientName}</td><td>${tourName}</td><td>${b.status}</td></tr>`;
+
+            table.innerHTML += `<tr>
+                <td>${b.bookingid}</td>
+                <td>${b.bookingdate}</td>
+                <td>${clientName}</td>
+                <td>${tourName}</td>
+                <td>${b.status}</td>
+                <td>
+                    <button onclick="deleteBooking(${b.bookingid})" style="background:#e74c3c;color:white;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;">Видалити</button>
+                </td>
+            </tr>`;
+
             });
         });
     }
@@ -406,7 +492,7 @@
         .catch(err => alert(err.message));
     });
 
-    // --- УНІВЕРСАЛЬНА ФУНКЦІЯ ПОШУКУ ---
+    // SEARCHING FUNCTION
     function filterTable(tableId, query) {
         const table = document.getElementById(tableId);
         const rows = table.getElementsByTagName("tr");
@@ -418,7 +504,7 @@
         }
     }
 
-    // --- УНІВЕРСАЛЬНА ФУНКЦІЯ СОРТУВАННЯ ---
+    // SORTING FUNCTION (STOLEN)
     function sortTable(tableId, colIndex) {
         const table = document.getElementById(tableId);
         let rows, switching, i, x, y, shouldSwitch, dir, switchcount = 0;
@@ -460,6 +546,43 @@
                 }
             }
         }
+    }
+
+    function deleteTour(id) {
+        if (!confirm('Видалити цей тур?')) return;
+        fetch(`/api/tours/${id}`, { method: 'DELETE' })
+            .then(() => loadTours())
+            .catch(() => alert('Помилка видалення'));
+    }
+
+    function deleteBooking(id) {
+        if (!confirm('Видалити бронювання?')) return;
+        fetch(`/api/bookings/${id}`, { method: 'DELETE' })
+            .then(() => loadBookings())
+            .catch(() => alert('Помилка видалення'));
+    }
+
+    function deleteHotel(id) {
+        if (!confirm('Видалити готель?')) return;
+        fetch(`/api/hotels/${id}`, { method: 'DELETE' })
+            .then(() => loadHotels())
+            .catch(() => alert('Помилка видалення'));
+    }
+
+    function deleteTransport(id) {
+        if (!confirm('Видалити транспорт?')) return;
+        fetch(`/api/transports/${id}`, { method: 'DELETE' })
+            .then(() => loadTransports())
+            .catch(() => alert('Помилка видалення'));
+    }
+
+
+    function deleteCountry(id) {
+        if (!confirm('Видалити цю країну?')) return;
+
+        fetch(`/api/countries/${id}`, { method: 'DELETE' })
+            .then(() => loadCountries())
+            .catch(() => alert('Помилка видалення'));
     }
 </script>
 </body>

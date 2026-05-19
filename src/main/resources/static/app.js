@@ -10,7 +10,7 @@ function fetchTours() {
         })
         .then(tours => {
             const container = document.getElementById('tours-container');
-            container.innerHTML = ''; // Очищуємо контейнер
+            container.innerHTML = ''; //clear container
 
             if (tours.length === 0) {
                 container.innerHTML = '<p>Наразі немає доступних турів.</p>';

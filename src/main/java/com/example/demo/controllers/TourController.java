@@ -29,4 +29,10 @@ public class TourController {
     public Tour createTour(@RequestBody Tour tour) {
         return tourService.createTour(tour);
     }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Видалити тур")
+    public void deleteTour(@PathVariable Long id) {
+        tourService.deleteTour(id);
+    }
 }

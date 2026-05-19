@@ -22,4 +22,8 @@ public class TourService {
     public Tour createTour(Tour tour) {
         return tourRepository.save(tour);
     }
+
+    public void deleteTour(Long id) {
+        tourRepository.deleteById(id);
+    }
 }

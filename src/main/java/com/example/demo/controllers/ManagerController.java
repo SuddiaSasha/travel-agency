@@ -31,4 +31,9 @@ public class ManagerController {
         }
         return managerRepository.save(manager);
     }
+
+    @DeleteMapping("/{id}")
+    public void deleteManager(@PathVariable Long id) {
+        managerRepository.deleteById(id);
+    }
 }

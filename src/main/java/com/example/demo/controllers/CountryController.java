@@ -24,4 +24,9 @@ public class CountryController {
     public Country createCountry(@RequestBody Country country) {
         return countryRepository.save(country);
     }
+
+    @DeleteMapping("/{id}")
+    public void deleteCountry(@PathVariable Long id) {
+        countryRepository.deleteById(id);
+    }
 }

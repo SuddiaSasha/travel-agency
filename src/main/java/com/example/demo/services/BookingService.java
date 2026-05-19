@@ -35,7 +35,7 @@ public class BookingService {
         Booking booking = new Booking();
         booking.setClient(savedClient);
         booking.setTour(tour);
-        booking.setBookingdate(LocalDate.now()); // Виправлено Date
+        booking.setBookingdate(LocalDate.now());
         booking.setStatus("НОВЕ");
 
         return bookingRepository.save(booking);
@@ -43,5 +43,10 @@ public class BookingService {
 
     public List<Booking> getAllBookings() {
         return bookingRepository.findAll();
+    }
+
+    @Transactional
+    public void deleteBooking(Long id) {
+        bookingRepository.deleteById(id);
     }
 }

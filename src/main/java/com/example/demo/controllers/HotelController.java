@@ -24,4 +24,9 @@ public class HotelController {
     public Hotel createHotel(@RequestBody Hotel hotel) {
         return hotelRepository.save(hotel);
     }
+
+    @DeleteMapping("/{id}")
+    public void deleteHotel(@PathVariable Long id) {
+        hotelRepository.deleteById(id);
+    }
 }

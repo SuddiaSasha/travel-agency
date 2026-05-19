@@ -77,6 +77,7 @@
                 <th onclick="sortTable('managersTable', 3)">Телефон ↕</th>
                 <th onclick="sortTable('managersTable', 4)">Роль ↕</th>
                 <th onclick="sortTable('managersTable', 5)">Дата найму ↕</th>
+                <th>Дії</th>
             </tr>
             </thead>
             <tbody id="managers-table-body">
@@ -131,6 +132,9 @@
                         <td>${m.phone || '-'}</td>
                         <td><span style="color: ${m.role === 'ROLE_ADMIN' ? '#e74c3c' : '#3498db'}">${m.role}</span></td>
                         <td>${m.hiredate}</td>
+                        <td>
+                            <button onclick="deleteManager(${m.managerid})" style="background-color:#e74c3c;color:white;border:none;padding:5px 10px;border-radius:4px;cursor:pointer;">Видалити</button>
+                        </td>
                     </tr>`;
                     tbody.innerHTML += row;
                 });
@@ -138,7 +142,7 @@
             .catch(err => console.error('Помилка завантаження списку:', err));
     }
 
-    // --- УНІВЕРСАЛЬНА ФУНКЦІЯ ПОШУКУ ---
+    // SEARCH FUNCTION (STOLEN)
     function filterTable(tableId, query) {
         const table = document.getElementById(tableId);
         const rows = table.getElementsByTagName("tr");
@@ -150,7 +154,7 @@
         }
     }
 
-    // --- УНІВЕРСАЛЬНА ФУНКЦІЯ СОРТУВАННЯ ---
+    // SORT FUNCTION (STOLEN)
     function sortTable(tableId, colIndex) {
         const table = document.getElementById(tableId);
         let rows, switching, i, x, y, shouldSwitch, dir, switchcount = 0;
@@ -169,7 +173,7 @@
                 let valX = x.innerText.toLowerCase();
                 let valY = y.innerText.toLowerCase();
 
-                // Конвертуємо в числа, якщо колонка містить числа (напр. ID)
+                //convert to numbers
                 if (!isNaN(parseFloat(valX)) && !isNaN(parseFloat(valY))) {
                     valX = parseFloat(valX);
                     valY = parseFloat(valY);
@@ -193,6 +197,14 @@
                 }
             }
         }
+    }
+
+    function deleteManager(id) {
+        if (!confirm('Видалити цього менеджера?')) return;
+
+        fetch(`/api/managers/${id}`, { method: 'DELETE' })
+            .then(() => loadManagers())
+            .catch(err => alert('Помилка видалення'));
     }
 </script>
 </body>
